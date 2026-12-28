@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("Prompts") }}</h1>
+<form action="/prompts/settings" {{ sends_form }} class="row">
+  {% include "description_language.html" %}
+  <button class="main">{{ t("Save") }}</button>
+</form>
+
+<h2>{{ t("Sets") }}</h2>
+<ul class="sets">
+  {% for name in sets %}
+  <li>
+    <div><b>{{ name }}</b>{% if name == active_set %}<span class="used">{{ t("In use") }}</span>{% endif %}
+      {% if name == standard %}<small>{{ t("The standard set, it cannot be changed or deleted") }}</small>{% endif %}</div>
+    {% if name != active_set %}<form action="/prompts/settings" {{ sends_form }}><input type="hidden" name="active_set" value="{{ name }}"><button aria-label="{{ t('Use') }} {{ name }}">{{ t("Use") }}</button></form>{% endif %}
+    {% if name != standard %}
+    <a class="button" {{ opens_page }} href="/prompts?set_name={{ name | urlencode }}&template={{ template | urlencode }}" aria-label="{{ t('Edit') }} {{ name }}">{{ t("Edit") }}</a>
+    <form action="/prompts/delete" {{ sends_form }} hx-confirm="{{ name }}. {{ t('Delete this set?') }}"><input type="hidden" name="set_name" value="{{ name }}"><button class="danger" aria-label="{{ t('Delete') }} {{ name }}">{{ t("Delete") }}</button></form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+<h2>{{ t("Editor") }}: {{ set_name }}</h2>
+<form action="/prompts" method="get" class="row" {{ opens_page }} data-opens-at-once="{{ t('The changed text is not saved. Discard it?') }}">
+  <label>{{ t("Set") }} <select name="set_name">{% for name in sets %}<option {% if name == set_name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label class="grow">{{ t("Text") }} <select name="template">{% for name, title in templates.items() %}<option value="{{ name }}" {% if name == template %}selected{% endif %}>{{ t(title) }}</option>{% endfor %}</select></label>
+</form>
+
+<form action="/prompts/save" {{ sends_form }}>
+  <input type="hidden" name="template" value="{{ template }}"><input type="hidden" name="set_name" value="{{ set_name }}">
+  <p><textarea id="prompt-text" name="text" spellcheck="false" aria-label="{{ t(templates[template]) }}">{{ text }}</textarea></p>
+  {% if placeholders %}<p class="placeholders quiet">{{ t("Replaced with facts about the video") }}: {% for name in placeholders %}<code>{{ "{{" ~ name ~ "}}" }}</code>{% endfor %}</p>{% endif %}
+  {% if set_name == standard %}
+  <p class="quiet">{{ t("To change this text, save it as a set of your own") }}</p>
+  <div class="row">
+    <label>{{ t("Name of the new set") }} <input name="new_set" required></label>
+    <button class="main">{{ t("Save as a new set") }}</button>
+  </div>
+  {% else %}
+  <div class="row">
+    <button class="main">{{ t("Save") }}</button>
+    <button formaction="/prompts/reset" hx-confirm="{{ t('Put the standard text back?') }}">{{ t("Reset to standard") }}</button>
+  </div>
+  <details class="edit"><summary>{{ t("Save as a new set") }}</summary>
+    <div class="row"><label>{{ t("Name of the new set") }} <input name="new_set"></label><button>{{ t("Save as a new set") }}</button></div>
+  </details>
+  {% endif %}
+
+  <h2>{{ t("Try on one video") }}</h2>
+  <p class="quiet">{{ t("Uses the text from the editor, also when it is not saved. Nothing is written until you say so.") }}</p>
+  <div class="row">
+    <label class="grow">{{ t("Video") }} <select name="video"><option value=""></option>{% for video in test_videos %}<option value="{{ video }}">{{ video.parent.name }}/{{ video.name }}</option>{% endfor %}</select></label>
+    <button type="button" hx-post="/prompts/try" hx-include="closest form" hx-target="#try" hx-select="unset" hx-select-oob="unset" hx-swap="innerHTML">{{ t("Try") }}</button>
+  </div>
+</form>
+<div id="try" hx-get="/prompts/try" hx-trigger="load"></div>
+{% endblock %}

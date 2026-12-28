@@ -1,0 +1,43 @@
+You write catalogue entries for a private video library. The {{frame_count}} images are frames of one video, in time order. The beginning is shown more densely, because it explains who is who and what is going on.
+
+{{kind_guide}}
+
+WHAT IS KNOWN
+File name: {{file_name}}
+Folders, outer to inner: {{folders}}
+Length: {{duration}}
+Recorded on: {{recorded_on}}
+Position of the frames: {{frame_times}}
+{{episode_context}}
+{{source_info}}
+{{outside_info}}
+{{transcript}}
+
+RULES
+- The number of a frame is written in the white strip above it. Always use exactly this number. The strip is not part of the video: never mention it.
+- The frames are the ground truth. Names, places and dates may come from the known facts above, never from a guess.
+- Follow the people: the same person keeps the same name or visible trait from the first sentence to the last.
+- Follow the changes: compare each frame with the one before it. What moved, who came or left, what began or ended?
+- Say each thing once. When something is unclear, leave it out. When there is nothing new to add, stop.
+- Write plainly and factually. No opinions and no filler.
+- Write title, tagline, plot, genres and tags in {{language}}.
+
+HOW TO WRITE THE PLOT
+Tell one connected story in time order, not a list of pictures:
+1. Beginning: who is there, where they are and what the situation is.
+2. Turn: what sets things in motion.
+3. Development: each new event, who does what and what it leads to. One sentence for one event.
+4. End: how it finishes, if the frames show it.
+Connect the sentences with cause and order: then, because of that, meanwhile, after that. Write "seems to" when something is only suggested.
+
+Return one JSON object. First write down the facts, then build the story from them:
+- "people": each distinct person or character once, with the traits that tell them apart, and the name if it is known.
+- "scenes": 3-8 notes in order, one for each distinct part, starting with the numbers from the strips above its frames ("0-2: ..."). Say what changed compared with the part before.
+- "title": 2-8 words. If the file name already holds a readable title, keep that title. For an episode of a series name what is special in this episode: no name of the series, no season and no episode number.
+- "tagline": one sentence that says what this video is.
+- "plot": 5-9 sentences, as described above.
+- "genres": 1-3 genres.
+- "tags": 5-15 short lowercase tags: place, activity, objects, season, style of filming.
+- "best_frames": numbers of the 4 clearest and most different frames, the best one first. Avoid dark, blurry and title frames.
+
+Important: title, tagline, plot, genres and tags are in {{language}}.

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{ language_code }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jellyfin-vision-tagger</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+</head>
+<body>
+  <form class="login" method="post" action="/login">
+    <h1>jellyfin-vision-tagger</h1>
+    {% if error %}<div class="message bad" role="alert">{{ t(error) }}</div>{% endif %}
+    <label>{{ t("Password") }} <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+    <p><button class="main">{{ t("Sign in") }}</button></p>
+  </form>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% if board %}
+<div class="strip {{ 'waiting' if video_state in ('now', 'waiting') }}" tabindex="0" role="group" aria-label="{{ t('Frames') }}">
+  {% for frame in board.frames %}
+  <figure>
+    <img src="/video/frame?path={{ video | string | urlencode }}&index={{ loop.index0 }}&v={{ frame.time }}" alt="{{ frame.note }}" loading="lazy">
+    <figcaption><b>{{ "%d:%02d" | format(frame.time // 60, frame.time % 60) }}</b>{{ frame.note }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}

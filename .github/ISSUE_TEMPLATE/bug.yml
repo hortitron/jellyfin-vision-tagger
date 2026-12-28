@@ -1,0 +1,23 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      description: Please remove private file names and never paste your Jellyfin API key.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Command or steps
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versions
+      placeholder: jellyfin-vision-tagger 0.1.0, Ollama 0.40, Jellyfin 12.4
+  - type: input
+    attributes:
+      label: System and model
+      placeholder: Linux in Docker, 16 GB GPU, qwen3-vl:8b-instruct

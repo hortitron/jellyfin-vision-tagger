@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("Frames") }}</h1>
+<div class="presets">
+  {% for name, preset in presets.items() %}
+  <form action="/frames/preset/{{ name }}" {{ sends_form }}>
+    <button {% if name == active_preset %}class="on" aria-pressed="true"{% endif %}><strong>{{ name }}</strong>
+    <small>{{ t("Frames") }}: {{ preset.frames }}. {{ t("Passes") }}: {{ 2 if preset.two_pass else 1 }}</small></button>
+  </form>
+  {% endfor %}
+</div>
+
+<form action="/frames/save" {{ sends_form }}>
+  <div class="panel" id="forecast">{% include "forecast.html" %}</div>
+  <div class="fields" hx-post="/frames/forecast" hx-trigger="input delay:250ms" hx-include="closest form" hx-target="#forecast" hx-select="unset" hx-select-oob="unset" hx-swap="innerHTML">
+    <label>{{ t("Frames from one video") }} <input type="number" name="count" min="1" max="60" value="{{ config.frames.count }}"></label>
+    <label>{{ t("How to choose them") }}
+      <select name="method">
+        <option value="uniform">{{ t("Evenly") }}</option>
+        <option value="scenes" {% if config.frames.method == "scenes" %}selected{% endif %}>{{ t("Where scenes change") }}</option>
+      </select></label>
+    <label>{{ t("Skip at the beginning, %") }} <input type="number" name="skip_start_percent" min="0" max="45" value="{{ config.frames.skip_start_percent }}"></label>
+    <label>{{ t("Skip at the end, %") }} <input type="number" name="skip_end_percent" min="0" max="45" value="{{ config.frames.skip_end_percent }}"></label>
+    <label>{{ t("Width of a frame, px") }} <input type="number" name="width" min="160" max="1920" value="{{ config.frames.width }}"></label>
+    <label>{{ t("Context, tokens") }} <input type="number" name="context" min="2048" step="1024" value="{{ config.ollama.context }}"></label>
+    <label class="check"><input type="checkbox" name="dense_start" {% if config.frames.dense_start %}checked{% endif %}> {{ t("More frames from the beginning") }}</label>
+    <label class="check"><input type="checkbox" name="two_pass" {% if config.frames.two_pass %}checked{% endif %}> {{ t("Two passes: notes, then text") }}</label>
+  </div>
+  <p class="quiet">{{ t("Two passes follow people and movement better, and every frame gets a note. They take longer.") }}</p>
+
+  <h2>{{ t("Speech") }}</h2>
+  <label class="check"><input type="checkbox" name="speech" {% if config.speech.enabled %}checked{% endif %}> {{ t("Listen to the speech in the video") }}</label>
+  {% if not speech_is_installed %}<p class="quiet">{{ t("One more package is needed") }}: <code>{{ speech_command }}</code></p>{% endif %}
+  <div class="fields"><label>{{ t("Whisper model") }}
+    <select name="speech_model">{% for name in speech_models %}<option {% if name == config.speech.model %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label></div>
+
+  <h2>{{ t("Outside sources") }}</h2>
+  <p class="only-isolated">{{ t("Off while the program is isolated from the internet") }}</p>
+  <div class="needs-internet">
+  <label class="check"><input type="checkbox" name="search" {% if config.lookup.enabled %}checked{% endif %}> {{ t("Search on Wikipedia and TMDb") }}</label>
+  <p class="quiet">{{ t("The name of the file or series and a few words about the subject leave this computer. Frames and videos never do. The model gets the text it finds as a hint.") }}</p>
+  <div class="fields">
+    <label>{{ t("Language of Wikipedia, for example en") }} <input name="wikipedia" value="{{ config.lookup.wikipedia }}" maxlength="12"></label>
+    <label>{{ t("TMDb key, optional") }} <input name="tmdb_key" type="password" autocomplete="off" placeholder="{{ masked_tmdb_key }}"></label>
+    {% if masked_tmdb_key %}<label class="check"><input type="checkbox" name="forget_tmdb_key"> {{ t("Delete the saved key") }}</label>{% endif %}
+  </div>
+  <p class="quiet">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  </div>
+  <p><button class="main">{{ t("Save") }}</button></p>
+</form>
+{% endblock %}

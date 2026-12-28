@@ -1,0 +1,30 @@
+services:
+  jellyfin-vision-tagger:
+    build:
+      context: .
+      args:
+        # "[speech]" adds speech recognition
+        EXTRAS: ${EXTRAS:-}
+    restart: unless-stopped
+    # Your user, so that the new files belong to you
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      # Only this computer. For your whole network write "8099:8099"
+      - "127.0.0.1:${JVT_PORT:-8099}:8099"
+    environment:
+      JVT_PASSWORD: ${JVT_PASSWORD:?Set JVT_PASSWORD in the file .env}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      # One Jellyfin server can be set here, more of them on the admin page
+      JELLYFIN_URL: ${JELLYFIN_URL:-}
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+      # "1": nothing goes to the internet, whatever the admin page says
+      JVT_ISOLATED: ${JVT_ISOLATED:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - config:/config
+      # The program writes NFO files and pictures next to the videos, so no ":ro" here
+      - ${MEDIA_FOLDER:?Set MEDIA_FOLDER in the file .env}:/media
+
+volumes:
+  config:

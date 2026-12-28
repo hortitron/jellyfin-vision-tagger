@@ -1,0 +1,15 @@
+{% from "names.html" import entry_name, group_name, state_name %}
+{% if video_count %}<p class="small total">{{ t("Described: {number} of {total}", number=described_count, total=video_count) }}</p>
+{% elif not index_is_ready %}<p class="small total">{{ t("Reading the folders") }}</p>
+{% elif has_libraries %}<p class="small total">{{ t("No videos here") }}</p>{% endif %}
+<div {{ opens_page }}>
+{% for group in groups %}
+  <a class="folder {{ 'on' if group.folder == selected }}" href="/folder?path={{ group.folder | string | urlencode }}">{{ group_name(group, t) }}<span>{{ group.entries | length }}</span></a>
+  {% if all_open or (selected and (group.folder == selected or group.folder == selected.parent)) %}
+  {% for entry in group.entries %}
+  {% set state = state_of(entry) %}
+  <a class="video {{ state }} {{ 'on' if entry.video == selected }}" {% if entry.video == selected %}aria-current="page"{% endif %} href="/video?path={{ entry.video | string | urlencode }}" title="{{ entry.video.name }}">{{ entry_name(entry, t) }}<span>{{ state_name(state, t) }}</span></a>
+  {% endfor %}
+  {% endif %}
+{% endfor %}
+</div>

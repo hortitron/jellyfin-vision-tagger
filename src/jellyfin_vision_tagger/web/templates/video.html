@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+{% set video = entry.video %}
+{% set in_queue = video_state in ("now", "waiting") %}
+<h1>{% if entry.episode and entry.episode.show %}{{ entry.episode.show }}. {% endif %}{{ entry_name(entry, t) }}</h1>
+<p class="path">{{ video }}</p>
+{% if in_queue %}<div hx-get="/video?path={{ video | string | urlencode }}" hx-trigger="work-changed from:body" hx-target="#desk" hx-select="#desk" hx-swap="outerHTML"></div>{% endif %}
+
+{% if board and (in_queue or video_state != "new") %}{% include "strip.html" %}
+{% else %}<div class="strip-place" hx-get="/video/frames?path={{ video | string | urlencode }}" hx-trigger="load"><p class="quiet">{{ t("Taking frames") }}</p></div>{% endif %}
+
+{% if problem and not in_queue %}
+<div class="message bad">{{ t(problem.message) }}<br><span class="quiet">{{ problem.model }}. {{ t("Nothing was written. Another model may help.") }}</span></div>
+{% endif %}
+
+<div class="story">
+  <div>
+    {% if video_state == "now" %}<h2>{{ t("What is being done") }}</h2>{% include "steps.html" %}
+    {% elif video_state == "waiting" %}<p class="large">{{ t("This video is waiting in the queue") }}</p>
+    {% elif text.plot %}
+    {% if text.tagline %}<p class="tagline">{{ text.tagline }}</p>{% endif %}
+    <p class="large">{{ text.plot }}</p>
+    {% if text.genres or text.tags %}<p class="tags">{% for word in text.genres + text.tags %}<span>{{ word }}</span>{% endfor %}</p>{% endif %}
+    {% else %}<p class="large">{{ t("There is no description yet") }}</p>{% endif %}
+
+    {% if steps and not in_queue %}
+    <details class="edit"><summary>{{ t("How it was described") }}</summary>{% include "steps.html" %}</details>
+    {% endif %}
+    {% if video_state != "now" and progress.path and current_name %}
+    <p class="quiet">{{ t("In work now") }}: <a {{ opens_page }} href="/video?path={{ progress.path | string | urlencode }}">{{ current_name }}</a></p>
+    {% endif %}
+
+    {% if nfo.owner == "ours" and not in_queue %}
+    <details class="edit"><summary>{{ t("Edit the text") }}</summary>
+      <form action="/video/text" {{ sends_form }}>
+        <input type="hidden" name="path" value="{{ video }}">
+        <label>{{ t("Title") }} <input name="title" value="{{ text.title }}"></label>
+        <label>{{ t("Short line") }} <input name="tagline" value="{{ text.tagline }}"></label>
+        <label>{{ t("Description") }} <textarea name="plot" class="prose">{{ text.plot }}</textarea></label>
+        <label>{{ t("Genres, with commas") }} <input name="genres" value="{{ text.genres | join(', ') }}"></label>
+        <label>{{ t("Tags, with commas") }} <input name="tags" value="{{ text.tags | join(', ') }}"></label>
+        <p><button class="main">{{ t("Save") }}</button> <span class="quiet">{{ t("An edited text is not written over") }}</span></p>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+
+  <div>
+    {% if nfo.owner == "foreign" %}<p class="quiet">{{ t("This NFO was made by another program, it is not changed here") }}</p>
+    {% elif not in_queue %}
+    <form class="do" action="/video/describe" {{ sends_form }} {% if nfo.is_edited %}hx-confirm="{{ t('Your edited text will be lost. Describe again?') }}"{% endif %}>
+      <input type="hidden" name="path" value="{{ video }}">
+      {% set chosen_model = nfo.model if nfo.model in models else vision_model %}
+      <label>{{ t("Model") }}
+        <select name="model">{% if vision_model not in models %}<option value="">{{ vision_model }}</option>{% endif %}{% for name in models %}<option {% if name == chosen_model %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label class="check needs-internet"><input type="checkbox" name="search" value="true" {% if search_is_on %}checked{% endif %}> {{ t("Search on Wikipedia and TMDb") }}</label>
+      <button class="main">{{ t("Describe") if nfo.owner == "missing" else t("Describe again") }}</button>
+    </form>
+    {% endif %}
+
+    {% if board and board.people and not in_queue %}
+    <h2>{{ t("Who is in it") }}</h2>
+    <ul class="people">
+      {% for person in board.people %}
+      <li>{% for frame in board.frames if frame.time == person.time %}<img src="/video/frame?path={{ video | string | urlencode }}&index={{ board.frames.index(frame) }}&v={{ frame.time }}" alt="">{% endfor %}<span>{{ person.description }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if board and board.source and not in_queue %}<p class="quiet">{{ t("The model has also read") }}: {{ board.source }}</p>{% endif %}
+    {% if nfo.model %}<p class="quiet">{{ t("Described by") }} {{ nfo.model }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

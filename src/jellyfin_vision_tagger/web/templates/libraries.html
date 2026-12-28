@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("Libraries") }}</h1>
+{% if libraries %}
+<ul class="plain-list" {{ opens_page }}>{% for library in libraries %}<li><a href="/folder?path={{ library.path | urlencode }}">{{ library.name or library.path }}</a><span class="path">{{ library.path }}</span></li>{% endfor %}</ul>
+{% endif %}
+
+<h2>{{ t("Connect a library") }}</h2>
+<p {{ opens_page }}>{{ t("Give the path to a folder with videos.") }} <a href="/jellyfin">{{ t("Or choose a library from Jellyfin") }}</a></p>
+<form class="row" action="/libraries/add" {{ sends_form }}>
+  <label class="grow">{{ t("Path to the folder") }} <input name="path" required data-offer placeholder="{{ offered_folder }}"><small class="offer">{{ t("Tab takes the suggested path") }}</small></label>
+  <label>{{ t("What is inside") }}
+    <select name="kind">{% for kind, text in kinds.items() %}<option value="{{ kind }}">{{ t(text) }}</option>{% endfor %}</select></label>
+  <button class="main">{{ t("Connect") }}</button>
+</form>
+
+{% if unfinished %}
+<h2>{{ t("Not finished") }}</h2>
+<p class="quiet">{{ t("Nothing was written. Another model may help.") }}</p>
+<div class="wide"><table>
+  {% for item in unfinished %}
+  <tr>
+    <td {{ opens_page }}><a href="/video?path={{ item.path | string | urlencode }}">{{ item.path.name }}</a></td>
+    <td><span class="tag {{ item.status }}">{{ state_name(item.status, t) }}</span></td>
+    <td class="quiet">{{ t(item.message) }}<br>{{ item.model }}</td>
+    <td class="end"><form action="/libraries/forget" {{ sends_form }}><input type="hidden" name="path" value="{{ item.path }}"><button>{{ t("Hide") }}</button></form></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

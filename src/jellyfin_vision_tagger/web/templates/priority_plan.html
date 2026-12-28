@@ -1,0 +1,10 @@
+{% if plan.changes %}
+<h4>{{ t("This will change") }}</h4>
+<ul>{% for change in plan.changes %}<li>{{ t(change) }}</li>{% endfor %}</ul>
+<form hx-post="/jellyfin/priority/apply" hx-target="closest div[id]">
+  <input type="hidden" name="server_id" value="{{ server.id }}">
+  <input type="hidden" name="library_id" value="{{ plan.library_id }}">
+  {% if offline %}<input type="hidden" name="offline" value="true">{% endif %}
+  <button class="main">{{ t("Change it in Jellyfin") }}</button>
+</form>
+{% else %}<div class="message" role="status">{{ t("Nothing to change: your data already comes first") }}</div>{% endif %}

@@ -1,0 +1,43 @@
+{% from "names.html" import entry_name, group_name, state_name %}
+<!doctype html>
+<html lang="{{ language_code }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval": false, "historyCacheSize": 0, "includeIndicatorStyles": false}'>
+  <title>jellyfin-vision-tagger</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
+  <script src="/static/htmx.min.js?v={{ version }}" defer></script>
+  <script src="/static/page.js?v={{ version }}" defer></script>
+</head>
+<body>
+<div id="offline" class="message bad" role="alert" hidden>{{ t("The program does not answer. Start it again, this page will continue by itself.") }}</div>
+<div class="frame">
+  <aside>
+    <div class="about">
+      <strong>jellyfin-vision-tagger</strong>
+      <div id="status" hx-get="/status" hx-trigger="every 1s" hx-include="#status [type=hidden]">{% include "status.html" %}</div>
+    </div>
+    <div class="scroll" id="list" hx-get="/list?selected={{ (selected or '') | string | urlencode }}" hx-trigger="work-changed from:body">{% include "list.html" %}</div>
+    <nav id="sections" {{ opens_page }}>
+      {% for address, title in [("libraries", t("Libraries")), ("models", t("Models")), ("frames", t("Frames")), ("prompts", t("Prompts")), ("jellyfin", "Jellyfin")] %}
+      <a href="/{{ address }}" {% if section == address %}class="on" aria-current="page"{% endif %}>{{ title }}</a>
+      {% endfor %}
+    </nav>
+    <label class="check isolation" title="{{ t('Nothing goes to the internet. Only Ollama and Jellyfin in your own network are used.') }}">
+      <input type="checkbox" id="isolated" name="isolated" value="true" hx-post="/isolation" hx-trigger="change" hx-swap="none" {% if isolated %}checked{% endif %} {% if isolated_by_environment %}disabled{% endif %}>
+      {{ t("Isolate from the internet") }}</label>
+    <form class="language" action="/language" method="post">
+      <select name="language" aria-label="Language">{% for code, name in languages.items() %}<option value="{{ code }}" {% if code == language_code %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <button>OK</button>
+    </form>
+  </aside>
+  <main id="desk">
+    {% if message %}<div class="message" role="status">{{ t(message) }}</div>{% endif %}
+    {% if error %}<div class="message bad" role="alert">{{ t(error) }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<div class="timeline" role="img" aria-label="{{ t('Frames') }}: {{ config.frames.count }}">
+  <span class="skipped" style="left:0;width:{{ config.frames.skip_start_percent }}%"></span>
+  <span class="skipped" style="right:0;width:{{ config.frames.skip_end_percent }}%"></span>
+  {% for mark in marks %}<span class="mark" style="left:{{ '%.1f' | format(mark) }}%"></span>{% endfor %}
+</div>
+<p class="numbers"><span><b>{{ config.frames.count }}</b>{{ t("frames from one video") }}</span><span><b>&times;{{ "%.1f" | format(ratio) }}</b>{{ t("time compared to the preset normal") }}</span>{% if per_video %}<span><b>{{ t(per_video) }}</b>{{ t("for one video") }}</span>{% endif %}</p>

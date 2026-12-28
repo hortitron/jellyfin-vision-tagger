@@ -1,0 +1,6 @@
+{# Names of videos and folders, the same everywhere #}
+{% macro entry_name(entry, t) %}{% if entry.episode %}{% if entry.title %}{{ entry.episode.number }}. {{ entry.title }}{% else %}{{ t("Episode {number}", number=entry.episode.number) }}{% endif %}{% else %}{{ entry.name }}{% endif %}{% endmacro %}
+
+{% macro group_name(group, t) %}{{ group.name }}{% if group.season is not none %}, {{ t("season {number}", number=group.season) }}{% endif %}{% endmacro %}
+
+{% macro state_name(state, t) %}{% if state == "now" %}{{ t("in work") }}{% elif state == "waiting" %}{{ t("waiting") }}{% elif state == "refused" %}{{ t("refused") }}{% elif state == "failed" %}{{ t("failed") }}{% elif state == "new" %}{{ t("new") }}{% elif state == "other" %}{{ t("not ours") }}{% elif state == "edited" %}{{ t("edited") }}{% else %}{{ t("done") }}{% endif %}{% endmacro %}

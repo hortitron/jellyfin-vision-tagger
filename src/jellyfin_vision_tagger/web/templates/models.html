@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% macro choice(field, current, empty_text) %}
+<select name="{{ field }}">
+  {% if empty_text %}<option value="">{{ empty_text }}</option>{% endif %}
+  {% if current and current not in names %}<option value="{{ current }}" selected>{{ current }} ({{ t("not downloaded") }})</option>{% endif %}
+  {% for model in models %}<option value="{{ model.name }}" {% if model.name == current %}selected{% endif %}>{{ model.name }}, {{ model.size_gb }} GB</option>{% endfor %}
+</select>
+{% endmacro %}
+{% block content %}
+<h1>{{ t("Models") }}</h1>
+<form action="/models/save" {{ sends_form }}>
+  <div class="fields">
+    <label>{{ t("Looks at the frames") }} {{ choice("vision_model", settings.vision_model, "") }}</label>
+    <label>{{ t("Writes the text in the second pass") }} {{ choice("writer_model", settings.writer_model, t("The same model")) }}</label>
+    <label>{{ t("Looks at the frames in the preset max") }} {{ choice("big_model", settings.big_model, t("The same model")) }}</label>
+    <label>{{ t("Address of Ollama") }} <input name="url" value="{{ settings.url }}"></label>
+  </div>
+  {% if not two_pass %}<p class="quiet">{{ t("Two passes are off, so the second model is not used. Turn them on in Frames.") }}</p>{% endif %}
+  <p><button class="main">{{ t("Save") }}</button></p>
+</form>
+
+{% macro delete_button(name) %}
+<form action="/models/delete" {{ sends_form }} hx-confirm="{{ t('Delete {model}? To use it again, you will have to download it.', model=name) }}"><input type="hidden" name="name" value="{{ name }}"><button class="danger" aria-label="{{ t('Delete') }} {{ name }}">{{ t("Delete") }}</button></form>
+{% endmacro %}
+{% macro offers(title, about, list) %}
+<div>
+  <h2>{{ title }}</h2>
+  <p class="quiet">{{ about }}</p>
+  <ul>
+    {% for offer in list %}
+    <li>
+      <div>{{ offer.name }}<small>{{ offer.size_gb }} GB. {{ t("Memory from {number} GB", number=offer.memory_gb) }}</small></div>
+      {% if offer.name | lower in names | map("lower") | list %}<span class="tag done">{{ t("downloaded") }}</span>{{ delete_button(offer.name) }}
+      {% else %}<form class="needs-internet" hx-post="/models/download" hx-target="#download"><input type="hidden" name="name" value="{{ offer.name }}"><button aria-label="{{ t('Download') }} {{ offer.name }}">{{ t("Download") }}</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endmacro %}
+<p class="only-isolated">{{ t("Off while the program is isolated from the internet") }}</p>
+<div id="download" hx-get="/models/download" hx-trigger="load"></div>
+<div class="models">
+  {{ offers(t("Good to start with"), t("They decline some topics and sometimes refuse a harmless video by mistake."), usual) }}
+  {{ offers(t("Without censorship"), t("Changed by their authors to refuse less, but they invent details more easily. Marked abliterated or uncensored."), uncensored) }}
+</div>
+
+{% if other_models %}
+<div class="models"><div>
+  <h2>{{ t("Also downloaded") }}</h2>
+  <ul>
+    {% for model in other_models %}
+    <li><div>{{ model.name }}<small>{{ model.size_gb }} GB</small></div>{{ delete_button(model.name) }}</li>
+    {% endfor %}
+  </ul>
+</div></div>
+{% endif %}
+
+<h2>{{ t("Another model") }}</h2>
+<p>{{ t("Any model from ollama.com works if it has vision. A bigger model sees more and writes better, but needs more memory and time.") }}</p>
+<form class="row needs-internet" hx-post="/models/download" hx-target="#download">
+  <label class="grow">{{ t("Name from ollama.com") }} <input name="name" required placeholder="qwen3-vl:8b-instruct"></label>
+  <button class="main">{{ t("Download") }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% from "names.html" import state_name %}
+{% macro remove_button(video, state, title) %}<button class="remove" hx-post="/jobs/remove" hx-vals='{{ {"path": video | string, "state": state} | tojson }}' hx-target="#status" title="{{ title }}" aria-label="{{ title }}: {{ video.stem }}">&times;</button>{% endmacro %}
+<input type="hidden" name="seen" value="{{ token }}">
+<input type="hidden" name="drawn" value="">
+<div class="lamps small">
+  <span class="lamp {{ 'up' if health.ollama_is_up else 'down' }}">Ollama{% if not health.ollama_is_up %}: {{ t("does not answer") }}{% elif health.loaded_models %}: {{ health.loaded_models | join(", ") }}{% endif %}</span>
+  {% for server in health.servers %}
+  <span class="lamp {{ 'up' if server.is_up else 'down' }}">{{ "Jellyfin" if health.servers | length == 1 else server.title }}{% if not server.is_up %}: {{ t("does not answer") }}{% endif %}</span>
+  {% else %}<span class="lamp">Jellyfin: {{ t("not connected") }}</span>
+  {% endfor %}
+</div>
+<section class="jobs" aria-labelledby="jobs-title">
+  <h2 id="jobs-title">{{ t("Jobs") }}{% if state != "idle" %}<span>{{ t("{number} of {total} ready", number=finished, total=total) }}</span>{% endif %}<a class="add" {{ opens_page }} {{ stands_alone }} href="/jobs/new" title="{{ t('New job') }}" aria-label="{{ t('New job') }}">+</a></h2>
+  {% if state != "idle" %}
+  <div class="line">
+    {% if current_name %}<a class="current" {{ opens_page }} {{ stands_alone }} href="/video?path={{ progress.path | string | urlencode }}" title="{{ t('What is being done') }}">{{ current_name }}</a>
+    {% if not breaking_off %}{{ remove_button(progress.path, "now", t("Stop and remove")) }}{% endif %}
+    {% else %}<div class="current">{{ t(progress.note) }}</div>{% endif %}
+  </div>
+  <progress max="100" value="{{ progress.percent }}" aria-label="{{ t('This video') }}"></progress>
+  <div class="small">{% if breaking_off %}{{ t("Stopping") }}{% elif state == "paused" %}{{ t("Paused") }}{% else %}{{ t(progress.stage) }}{% if state == "stopping" %}. {{ t("Stopping after this video") }}{% endif %}{% endif %}{% if time_left and not breaking_off %}, {{ t("about {time} left", time=time_left) }}{% endif %}</div>
+  {% if not breaking_off %}
+  <div class="buttons">
+    {% if state == "paused" %}<button hx-post="/queue/resume" hx-target="#status">{{ t("Continue") }}</button>
+    {% elif state == "running" %}<button hx-post="/queue/pause" hx-target="#status">{{ t("Pause") }}</button>{% endif %}
+    {% if state != "stopping" and current_name %}<button hx-post="/queue/stop" hx-target="#status">{{ t("Stop after this one") }}</button>{% endif %}
+    <button class="danger" hx-post="/queue/stop-now" hx-target="#status">{{ t("Stop now") }}</button>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if download.is_running %}
+  <div class="current">{{ download.text }}</div>
+  <progress max="100" value="{{ download.percent }}" aria-label="{{ t('Download') }}"></progress>
+  {% endif %}
+  {% if state == "idle" and not download.is_running %}<p class="small">{{ t("Nothing is running") }}</p>{% endif %}
+  {% if waiting_jobs or finished_jobs %}
+  <div class="lines">
+    {% for job in waiting_jobs + finished_jobs %}
+    <div class="line"><a class="{{ job.state }}" {{ opens_page }} {{ stands_alone }} href="/video?path={{ job.video | string | urlencode }}" title="{{ t(job.message) if job.message else job.video.name }}"><b>{{ job.name }}</b><span>{{ state_name(job.state, t) }}{% if job.state == "done" %}, {{ t(job.time_spent) }}{% endif %}</span></a>
+      {{ remove_button(job.video, job.state, t("Remove from the queue") if job.state == "waiting" else t("Remove from the list")) }}</div>
+    {% if loop.index == waiting_jobs | length and progress.waiting > loop.index %}<div class="small more">{{ t("and {number} more", number=progress.waiting - loop.index) }}</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if state == "idle" and finished %}
+  <div class="small">{{ t("Described: {done}, refused: {refused}, failed: {failed}", done=progress.done, refused=progress.refused, failed=progress.failed) }}</div>
+  {% if progress.server_notes | length > 1 %}
+  {% for note in progress.server_notes %}<div class="small">{{ note.server }}: {{ t(note.text) }}</div>{% endfor %}
+  {% elif progress.note %}<div class="small">{{ t(progress.note) }}</div>{% endif %}
+  {% endif %}
+  {% if progress.last_error %}<div class="last-error small" title="{{ t(progress.last_error) }}">{{ t("Last error") }}: {{ progress.last_error_about }}. {{ t(progress.last_error) }}</div>{% endif %}
+  {% if finished_jobs or progress.last_error or (state == "idle" and finished) %}<button class="clear" hx-post="/queue/clear" hx-target="#status">{{ t("Clear the list") }}</button>{% endif %}
+</section>

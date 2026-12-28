@@ -1,0 +1,8 @@
+<div class="message" role="status">{{ t(text) }}</div>
+{% if not page_has_undo %}
+<form hx-post="/jellyfin/priority/restore" hx-target="closest div[id]" hx-confirm="{{ t('Put back the settings this library had before?') }}">
+  <input type="hidden" name="server_id" value="{{ server.id }}">
+  <input type="hidden" name="library_id" value="{{ library_id }}">
+  <button>{{ t("Undo") }}</button>
+</form>
+{% endif %}

@@ -1,0 +1,8 @@
+{% if task.is_running %}
+<div class="panel" hx-get="/models/download" hx-trigger="every 1s" hx-target="#download">
+  {{ task.text }} {{ task.percent }}%
+  <progress max="100" value="{{ task.percent }}" aria-label="{{ t('Download') }}"></progress>
+</div>
+{% elif task.error %}<div class="message bad" role="alert">{{ t(task.error) }}</div>
+{% elif task.result %}<div class="message" role="status" {{ opens_page }}>{{ t("{model} is downloaded", model=task.result) }}. <a href="/models">{{ t("Refresh the list") }}</a></div>
+{% endif %}

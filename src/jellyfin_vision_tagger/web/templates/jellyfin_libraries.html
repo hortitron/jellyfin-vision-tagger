@@ -1,0 +1,25 @@
+{% for library in libraries %}
+<section class="panel">
+  <h3>{{ library.name }}</h3>
+  {% for folder in library.folders %}
+  <form class="row" action="/libraries/add" {{ sends_form }}>
+    <input type="hidden" name="name" value="{{ library.name }}">
+    <input type="hidden" name="kind" value="{{ 'series' if library.collection_type == 'tvshows' else 'auto' }}">
+    {% set here = local_folder(folder) %}
+    {% if here and here in connected %}<span class="path grow">{{ here }}</span><span class="tag done">{{ t("connected") }}</span>
+    {% else %}
+    <label class="grow">{{ t("Path to the folder") }} <input name="path" value="{{ here }}" placeholder="{{ folder }}" required data-offer><small class="offer">{{ t("Tab takes the suggested path") }}</small></label>
+    <button class="main">{{ t("Connect") }}</button>
+    {% endif %}
+  </form>
+  {% endfor %}
+  <form class="row middle" hx-post="/jellyfin/priority/plan" hx-target="#priority-{{ server.id }}-{{ loop.index }}">
+    <input type="hidden" name="server_id" value="{{ server.id }}">
+    <input type="hidden" name="library_id" value="{{ library.item_id }}">
+    <button>{{ t("Put my data first") }}</button>
+    <label class="check"><input type="checkbox" name="offline" value="true" {% if isolated %}checked{% endif %}> {{ t("and turn off internet sources") }}</label>
+    {% if has_backup(server.id, library.item_id) %}<button hx-post="/jellyfin/priority/restore" hx-confirm="{{ t('Put back the settings this library had before?') }}">{{ t("Undo") }}</button>{% endif %}
+  </form>
+  <div id="priority-{{ server.id }}-{{ loop.index }}"></div>
+</section>
+{% endfor %}

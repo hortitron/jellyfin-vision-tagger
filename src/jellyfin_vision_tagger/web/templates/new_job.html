@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t("New job") }}</h1>
+{% if not libraries %}
+<p {{ opens_page }}><a href="/libraries">{{ t("Connect a library") }}</a></p>
+{% else %}
+<form class="new-job" action="/jobs/add" {{ sends_form }}>
+  <h2>{{ t("What to describe") }}</h2>
+  <label>{{ t("Library") }}
+    <select name="library" hx-get="/jobs/folders" hx-trigger="change" hx-target="#folders" hx-select="unset" hx-select-oob="unset" hx-swap="innerHTML">
+      {% for library in libraries %}<option value="{{ library.path }}" {% if library.path == library_path %}selected{% endif %}>{% if library.name %}{{ library.name }} ({{ library.path }}){% else %}{{ library.path }}{% endif %}</option>{% endfor %}
+    </select></label>
+  <div class="scope">
+    <label class="check"><input type="radio" name="scope" value="all" checked> {{ t("The whole library") }}</label>
+    <label class="check"><input type="radio" name="scope" value="folders"> {{ t("Only some folders") }}</label>
+  </div>
+  <div class="panel choice" id="folders">{% include "job_folders.html" %}</div>
+  <label class="check"><input type="checkbox" name="redo" value="true"> {{ t("Also describe again what this program made") }}</label>
+  <p class="count">{{ t("Videos to describe") }}: <output id="video-count"></output></p>
+  <p class="quiet">{{ t("Videos that already have a description are skipped") }}</p>
+
+  <h2>{{ t("Model") }}</h2>
+  <div class="fields">
+    <label>{{ t("Looks at the frames") }}
+      <select name="model">{% if config.ollama.vision_model not in models %}<option value="">{{ config.ollama.vision_model }}</option>{% endif %}{% for name in models %}<option {% if name == config.ollama.vision_model %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label>{{ t("Preset") }}
+      <select name="preset"><option value="">{{ t("As in the settings") }}</option>{% for name in presets %}<option>{{ name }}</option>{% endfor %}</select></label>
+    <label>{{ t("Prompts") }}
+      <select name="prompt_set">{% for name in prompt_sets %}<option {% if name == config.output.prompt_set %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% with language = config.output.language %}{% include "description_language.html" %}{% endwith %}
+  </div>
+
+  <h2>{{ t("Speech") }}</h2>
+  <div class="row middle">
+    <label class="check"><input type="checkbox" name="speech_wanted" value="true" {% if not speech_is_installed %}disabled{% elif config.speech.enabled %}checked{% endif %}> {{ t("Listen to the speech in the video") }}</label>
+    <label>{{ t("Whisper model") }}
+      <select name="speech_model">{% for name in speech_models %}<option {% if name == config.speech.model %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  </div>
+  {% if not speech_is_installed %}<p class="quiet">{{ t("One more package is needed") }}: <code>{{ speech_command }}</code></p>{% endif %}
+
+  <h2>{{ t("Outside sources") }}</h2>
+  <p class="only-isolated">{{ t("Off while the program is isolated from the internet") }}</p>
+  <label class="check needs-internet"><input type="checkbox" name="search" value="true" {% if config.lookup.enabled %}checked{% endif %}> {{ t("Search on Wikipedia and TMDb") }}</label>
+
+  <p><button class="main">{{ t("Describe") }}</button></p>
+</form>
+{% endif %}
+{% endblock %}

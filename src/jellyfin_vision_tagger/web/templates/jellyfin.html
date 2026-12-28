@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% macro server_form(server, number) %}
+<form action="/jellyfin/save" {{ sends_form }}>
+  <input type="hidden" name="server_id" value="{{ server.id if server else '' }}">
+  <div class="row">
+    <label>{{ t("Name") }} <input name="name" value="{{ server.name if server else '' }}" placeholder="{{ server.title if server else 'Jellyfin' }}"></label>
+    <label class="grow">{{ t("Address") }} <input name="url" value="{{ server.url if server else '' }}" placeholder="{{ default_url }}" required></label>
+    <label class="grow">{{ t("API key") }} <input name="api_key" type="password" autocomplete="off" placeholder="{{ mask(server.api_key) if server else '' }}"></label>
+  </div>
+  <p class="quiet">{% if server %}{{ t("The key {key} is saved. Leave the field empty to keep it.", key=mask(server.api_key)) }}{% else %}{{ t("Create a key in Jellyfin: Dashboard, API Keys.") }}{% endif %} {{ t("It stays on this computer.") }}</p>
+  <label class="check"><input type="checkbox" name="rescan_after" value="true" {% if not server or server.rescan_after %}checked{% endif %}> {{ t("Rescan the libraries when the queue is finished") }}</label>
+  <div id="check-answer-{{ number }}"></div>
+  <p class="row"><button class="main">{{ t("Save") }}</button>
+  <button type="button" hx-post="/jellyfin/check" hx-include="closest form" hx-target="#check-answer-{{ number }}" hx-select="unset" hx-select-oob="unset" hx-swap="innerHTML">{{ t("Check the connection") }}</button></p>
+</form>
+{% endmacro %}
+{% block content %}
+<h1>Jellyfin</h1>
+{% if servers %}
+<p class="quiet">{{ t("Jellyfin may see a folder under another path, for example in Docker. Then correct it. This program must be able to write there.") }}</p>
+<p class="quiet">{{ t("With your data first, your NFO files and pictures win over data from the internet. You see the changes before they are made.") }}</p>
+{% endif %}
+{% for server in servers %}
+<h2>{{ server.title }}</h2>
+{% if server.id == from_environment %}
+<p class="quiet">{{ server.url }}. {{ t("This server comes from JELLYFIN_URL and JELLYFIN_API_KEY") }}</p>
+{% else %}
+{{ server_form(server, loop.index) }}
+<form action="/jellyfin/remove" {{ sends_form }} hx-confirm="{{ t('Remove this server from the list? Nothing changes in Jellyfin itself.') }}">
+  <input type="hidden" name="server_id" value="{{ server.id }}">
+  <button>{{ t("Remove from the list") }}</button>
+</form>
+{% endif %}
+<div hx-get="/jellyfin/{{ server.id }}/libraries" hx-trigger="load"></div>
+{% endfor %}
+{% if servers %}
+<details class="edit"><summary>{{ t("Add a server") }}</summary>{{ server_form(none, 0) }}</details>
+{% else %}
+{{ server_form(none, 0) }}
+{% endif %}
+{% endblock %}

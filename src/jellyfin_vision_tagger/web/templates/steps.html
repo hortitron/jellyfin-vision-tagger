@@ -1,0 +1,11 @@
+<ol class="steps">
+  {% for step in steps %}
+  <li {% if not step.is_finished %}class="now" aria-current="step"{% endif %}>
+    <b>{{ t(step.name) }}</b>{% if step.model %}<span class="quiet">{{ step.model }}</span>{% endif %}{% if step.note %}<span class="quiet">{{ t(step.note) }}</span>{% endif %}
+    {% if step.is_finished %}<span class="quiet">{{ t(readable_time(step.seconds)) }}</span>
+    {% if step.text %}<details><summary>{{ t("Show the text") }}</summary><div class="answer"><div>{{ readable(step.text) }}</div></div></details>{% endif %}
+    {% else %}<div hx-get="/video/answer?path={{ video | string | urlencode }}" hx-trigger="load, every 1s"></div>{% endif %}
+  </li>
+  {% endfor %}
+  {% for name in steps_ahead %}<li class="ahead">{{ t(name) }}</li>{% endfor %}
+</ol>

@@ -1,0 +1,5 @@
+{% if step %}
+<p class="quiet">{{ t(readable_time(step.seconds_so_far())) }}</p>
+{% if step.text %}<div class="answer"><div>{{ readable(step.text) }}</div></div>
+{% elif step.name in model_steps %}<p class="quiet">{{ t("The model has not written anything yet") }}</p>{% endif %}
+{% endif %}

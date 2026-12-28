@@ -1,0 +1,8 @@
+{% set listed = ["English", "Ukrainian", "Chinese", "Czech", "Danish", "Dutch", "Finnish", "French", "German", "Hungarian", "Italian", "Japanese", "Korean", "Polish", "Portuguese", "Romanian", "Slovak", "Spanish", "Swedish", "Turkish"] %}
+<label>{{ t("Language of the descriptions") }}
+  <select name="language" data-other>
+    {% if language not in listed %}<option selected>{{ language }}</option>{% endif %}
+    {% for name in listed %}<option {% if name == language %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    <option value="">{{ t("Another language") }}</option>
+  </select>
+  <input name="own_language" aria-label="{{ t('Another language') }}" placeholder="Latin" autocomplete="off" hidden></label>

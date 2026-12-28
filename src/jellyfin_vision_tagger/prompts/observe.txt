@@ -1,0 +1,24 @@
+The {{frame_count}} images are frames of one video, in time order. This is step 1 of 2: only write down what you see. Do not tell a story yet.
+
+{{kind_guide}}
+
+File name: {{file_name}}
+Position of the frames: {{frame_times}}
+
+RULES
+- The number of a frame is written in the white strip above it. Always use exactly this number. The strip is not part of the video: never mention it.
+- The same person keeps the same label in every frame, also from another angle, in other light or in other clothes. Give a new label only to somebody who is clearly new.
+- Compare each frame with the one before it. The change matters most: movement, somebody coming or leaving, a new place, an object in the hands, another mood.
+- If something is unclear, leave it out. Never guess names.
+
+Return one JSON object, in English:
+- "people": each distinct person or character once. "label" is A, B, C and so on. "description" says how to recognise them: hair, build, clothes, anything special.
+- "frames": one entry for each frame, in order. At most 20 words in a field.
+  "number": the number from the strip above the frame.
+  "who": labels of the people in the frame.
+  "place": where it is, or "same".
+  "action": who does what, with whom or with what.
+  "change": what is new compared with the frame before, or "none".
+  "text": readable text on the screen, or an empty string.
+- "search_words": 1-4 words that name the subject in an encyclopedia: a place, an event, a work, readable in the frames or beyond doubt. Otherwise an empty string. Never the name of a private person.
+- "best_frames": numbers of the 4 clearest and most different frames, the best one first. Avoid dark, blurry and title frames.

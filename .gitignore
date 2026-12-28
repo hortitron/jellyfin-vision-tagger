@@ -1,0 +1,30 @@
+# Local settings and secrets
+.env
+*.env
+!.env.example
+config.toml
+config/
+data/
+
+# Media and everything generated from it
+media/
+frames/
+*.nfo
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.info.json
+state.db*
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+.DS_Store
+._*

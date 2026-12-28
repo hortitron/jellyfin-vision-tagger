@@ -1,0 +1,6 @@
+{% from "names.html" import group_name %}
+{% for group in folders %}
+<label class="check" title="{{ group.folder }}"><input type="checkbox" name="folders" value="{{ group.folder }}" data-new="{{ count_new(group) }}" data-ours="{{ count_ours(group) }}"> {{ group_name(group, t) }}
+  <small>{{ t("new") }}: {{ count_new(group) }} / {{ group.entries | length }}</small></label>
+{% else %}<p class="quiet">{{ t("No videos here") }}</p>
+{% endfor %}

@@ -1,0 +1,10 @@
+name: Idea
+description: Something is missing
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What do you want to do?
+      description: Tell about the task, not only about the solution.
+    validations:
+      required: true

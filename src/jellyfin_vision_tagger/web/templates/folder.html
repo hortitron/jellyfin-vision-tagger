@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ library.name if library and library.name else folder.name }}</h1>
+<p class="path">{{ folder }}</p>
+<p class="numbers"><span><b>{{ found }}</b>{{ t("videos") }}</span><span><b>{{ found - new_count }}</b>{{ t("with metadata") }}</span><span><b>{{ new_count }}</b>{{ t("new") }}</span></p>
+
+<form class="row middle" action="/folder/describe" {{ sends_form }}>
+  <input type="hidden" name="path" value="{{ folder }}">
+  <button class="main" {% if not new_count %}disabled{% endif %}>{{ t("Describe new videos") }}</button>
+  {% if ours_count %}<button name="redo" value="true" hx-confirm="{{ t('Write new descriptions and pictures over the ones this program made?') }}">{{ t("Describe all again") }}</button>{% endif %}
+  <label class="check needs-internet"><input type="checkbox" name="search" value="true" {% if search_is_on %}checked{% endif %}> {{ t("Search on Wikipedia and TMDb") }}</label>
+</form>
+
+<div class="shelf" {{ opens_page }}>
+  {% for entry in entries %}
+  {% set state = state_of(entry) %}
+  <a class="{{ state }}" href="/video?path={{ entry.video | string | urlencode }}">
+    <span class="pic">{% if has_frames(entry.video) %}<img src="/video/frame?path={{ entry.video | string | urlencode }}&index=0" alt="" loading="lazy">{% endif %}</span>
+    <strong>{{ entry_name(entry, t) }}</strong><small>{{ state_name(state, t) }}</small></a>
+  {% endfor %}
+</div>
+{% if hidden_count %}<p class="quiet">{{ t("Not shown: {number}", number=hidden_count) }}</p>{% endif %}
+
+{% if library %}
+<h2>{{ t("Library") }}</h2>
+<div class="row">
+  <form class="row" action="/libraries/kind" {{ sends_form }}>
+    <input type="hidden" name="path" value="{{ library.path }}">
+    <label>{{ t("What is inside") }}
+      <select name="kind">{% for kind, text in kinds.items() %}<option value="{{ kind }}" {% if kind == library.kind %}selected{% endif %}>{{ t(text) }}</option>{% endfor %}</select></label>
+    <button>{{ t("Save") }}</button>
+  </form>
+  <form action="/libraries/remove" {{ sends_form }} hx-confirm="{{ t('Remove this library from the list? Its files stay as they are.') }}">
+    <input type="hidden" name="path" value="{{ library.path }}"><button class="danger">{{ t("Remove from the list") }}</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

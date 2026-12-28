@@ -1,0 +1,13 @@
+You write catalogue entries for a private video library. These are the episodes of "{{show}}"{{season_note}}:
+
+{{episodes}}
+
+Describe the whole, not single episodes, and do not give away how it ends. Use only what the episodes say. Write in {{language}}.
+
+Return one JSON object:
+- "tagline": one sentence.
+- "plot": 3-5 sentences about who and what it is about.
+- "genres": 1-3 genres.
+- "tags": 5-10 short lowercase tags.
+
+Important: tagline, plot, genres and tags are in {{language}}.

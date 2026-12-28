@@ -1,0 +1,15 @@
+{% if task.is_running %}
+<div class="message" hx-get="/prompts/try" hx-trigger="every 1s" hx-target="#try">{{ t("The model is looking") }}</div>
+{% elif task.error %}<div class="message bad" role="alert">{{ t(task.error) }}</div>
+{% elif task.result %}
+{% set draft = task.result[1] %}
+<div class="panel">
+  <h3>{{ draft.description.title }}</h3>
+  <p class="tagline">{{ draft.description.tagline }}</p>
+  <p>{{ draft.description.plot }}</p>
+  <p class="tags">{% for word in draft.description.genres + draft.description.tags %}<span>{{ word }}</span>{% endfor %}</p>
+  <details><summary>NFO, {{ draft.video.name }}</summary><pre>{{ draft.nfo_text }}</pre></details>
+  <div id="write-answer"></div>
+  <p><button hx-post="/prompts/write" hx-target="#write-answer">{{ t("Write this result") }}</button></p>
+</div>
+{% endif %}
