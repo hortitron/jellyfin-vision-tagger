@@ -70,3 +70,5 @@ Shows/
 The program understands `S01E02`, `1x02` and double episodes. The model also gets the plot of the previous episode, so names and events stay connected. That is why it is better to process a series in order, as the program does itself.
 
 After the work the program writes the new texts of the episodes, the season and the series through the API and asks Jellyfin to look for new pictures. It never uses "Replace all metadata": in our tests that emptied items instead of reading the NFO again. Episodes without a description keep their numbers and data. One limit: when a season is described again, Jellyfin adds the new tags to the old ones.
+
+The program finds a video on the server by its path inside the library: `Trips/Season 1/S01E01.mkv` must be the same on both sides. For a file or a series directly in the folder of the library, the name of that folder must be the same too. Without a certain match the item on the server is left alone, and Jellyfin only reads the NFO file during its scan.

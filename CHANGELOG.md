@@ -2,6 +2,7 @@
 
 ## 0.1.1
 
+- A text is written to an item in Jellyfin only when its whole path inside the library matches. Before, a unique file name was enough, so the text could get to a video of another series.
 - Titles of episodes no longer repeat the series and the season.
 - The date in an MKV file is the day of its conversion, so it is not used as the recording date any more.
 - Docker: `JVT_PORT` chooses the port, and the page shows the right command for speech recognition.

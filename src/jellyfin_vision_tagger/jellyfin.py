@@ -101,10 +101,11 @@ class Jellyfin:
         """Asks Jellyfin to read NFO files and pictures of these videos or folders again."""
         videos = self._items(VIDEO_TYPES)
         folders = self._items(FOLDER_TYPES)
+        roots = self._library_roots()
         refreshed = 0
         for path in paths:
-            video_id = find_item(videos, path)
-            folder_id = find_item(folders, path)
+            video_id = find_item(videos, path, roots)
+            folder_id = find_item(folders, path, roots)
             if video_id:
                 self._update_item(video_id, nfo_path(path), with_tags=True)
                 refreshed += 1
@@ -113,6 +114,12 @@ class Jellyfin:
                 self._update_item(folder_id, folder_nfo(path), with_tags=False)
                 refreshed += 1
         return refreshed
+
+    def _library_roots(self) -> list[str]:
+        roots = []
+        for library in self.libraries():
+            roots.extend(library.folders)
+        return roots
 
     def _update_item(self, item_id: str, nfo: Path | None, with_tags: bool) -> None:
         if nfo is not None and read_state(nfo).owner == OURS:
@@ -275,26 +282,37 @@ def folder_nfo(folder: Path) -> Path | None:
     return None
 
 
-def find_item(items: list[dict], path: Path) -> str | None:
-    """Finds an item by the end of its path.
+def find_item(items: list[dict], path: Path, roots: list[str]) -> str | None:
+    """Finds the item of this file or folder. None when it is not certain which one it is.
 
-    In Docker Jellyfin sees other folders than we do (/media/Trips instead of /home/me/Trips).
-    The compared end grows folder by folder until only one item is left.
+    In Docker Jellyfin sees other folders than we do (/media/Trips instead of /home/me/Trips),
+    so the path inside the library is compared. The name of a file alone is never enough:
+    S01E01.mkv may belong to another series, and its text would be written over.
     """
-    parts = [part for part in same_letters(path.resolve().as_posix()).split("/") if part]
-    candidates = [item for item in items if item.get("Path")]
-    for length in range(1, len(parts) + 1):
-        ending = "/" + "/".join(parts[-length:])
-        matching = []
-        for item in candidates:
-            if same_letters(item["Path"]).endswith(ending):
-                matching.append(item)
-        if len(matching) == 1:
-            return matching[0]["Id"]
-        if not matching:
-            return None
-        candidates = matching
-    return None
+    our_parts = path_parts(path.resolve().as_posix())
+    root_parts = [path_parts(root) for root in roots]
+    found = []
+    for item in items:
+        needed = parts_to_compare(path_parts(item.get("Path") or ""), root_parts)
+        if needed and our_parts[-len(needed) :] == needed:
+            found.append(item["Id"])
+    if len(found) != 1:
+        return None
+    return found[0]
+
+
+def parts_to_compare(item_parts: list[str], roots: list[list[str]]) -> list[str]:
+    """The path inside the library, but at least the name together with its folder."""
+    root_length = 0
+    for root in roots:
+        if item_parts[: len(root)] == root:
+            root_length = max(root_length, len(root))
+    parts_inside = len(item_parts) - root_length
+    return item_parts[-max(parts_inside, 2) :]
+
+
+def path_parts(path: str) -> list[str]:
+    return [part for part in same_letters(path).split("/") if part]
 
 
 def same_letters(path: str) -> str:

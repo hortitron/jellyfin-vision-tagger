@@ -34,14 +34,42 @@ def test_other_program_at_the_address(ollama):
 def test_same_names_in_different_folders():
     items = [{"Id": "1", "Path": "/media/A/01.mp4"}, {"Id": "2", "Path": "/media/B/01.mp4"}]
 
-    assert find_item(items, Path("/home/me/B/01.mp4")) == "2"
-    assert find_item(items, Path("/home/me/C/01.mp4")) is None
+    assert find_item(items, Path("/home/me/B/01.mp4"), ["/media"]) == "2"
+    assert find_item(items, Path("/home/me/C/01.mp4"), ["/media"]) is None
+
+
+@pytest.mark.parametrize(
+    "path, found",
+    [
+        ("/home/me/Boats/Season 1/S01E01.mkv", "boats"),
+        # The only S01E01.mkv on the server, but of another series.
+        ("/home/me/Trains/Season 1/S01E01.mkv", None),
+        ("/home/me/S01E01.mkv", None),
+    ],
+)
+def test_the_whole_path_inside_the_library_must_match(path, found):
+    items = [{"Id": "boats", "Path": "/media/Boats/Season 1/S01E01.mkv"}]
+
+    assert find_item(items, Path(path), ["/media"]) == found
+
+
+def test_a_file_directly_in_the_library_needs_the_same_folder_name():
+    items = [{"Id": "1", "Path": "/data/Trips/Sea.mp4"}]
+
+    assert find_item(items, Path("/home/me/Trips/Sea.mp4"), ["/data/Trips"]) == "1"
+    assert find_item(items, Path("/home/me/Other/Sea.mp4"), ["/data/Trips"]) is None
+
+
+def test_the_same_path_in_two_libraries_is_not_certain():
+    items = [{"Id": "1", "Path": "/a/Trips/Sea.mp4"}, {"Id": "2", "Path": "/b/Trips/Sea.mp4"}]
+
+    assert find_item(items, Path("/home/me/Trips/Sea.mp4"), ["/a", "/b"]) is None
 
 
 def test_letters_and_slashes_may_differ():
     items = [{"Id": "1", "Path": "D:\\Media\\Мой фильм.mp4"}]
 
-    assert find_item(items, Path("/mnt/Media/Мой фильм.mp4")) == "1"
+    assert find_item(items, Path("/mnt/Media/Мой фильм.mp4"), ["D:\\Media"]) == "1"
 
 
 def test_a_season_keeps_the_numbers_of_its_episodes(jellyfin, tmp_path):
@@ -77,10 +105,12 @@ def test_a_season_keeps_the_numbers_of_its_episodes(jellyfin, tmp_path):
 
 
 def test_text_of_a_foreign_folder_is_not_written(jellyfin, tmp_path):
-    (tmp_path / "tvshow.nfo").write_text("<tvshow><plot>Not ours</plot></tvshow>")
-    jellyfin.items = [{"Id": "show", "Kind": "Folder", "Path": f"/media/{tmp_path.name}"}]
+    show = tmp_path / "Trips" / "Boats"
+    show.mkdir(parents=True)
+    (show / "tvshow.nfo").write_text("<tvshow><plot>Not ours</plot></tvshow>")
+    jellyfin.items = [{"Id": "show", "Kind": "Folder", "Path": "/media/Trips/Boats"}]
 
-    Jellyfin(jellyfin.url, jellyfin.KEY).refresh([tmp_path])
+    Jellyfin(jellyfin.url, jellyfin.KEY).refresh([show])
 
     assert jellyfin.refreshed() == ["show"]
     assert not [path for method, path, _ in jellyfin.requests if method == "POST" and path == "/Items/show"]
